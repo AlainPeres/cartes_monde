@@ -20,25 +20,28 @@ anglex=-40 #angle de rotation terre de base E0
 anglez=7.5 #ensuite on tourne E1 de cet angle autour de ses pôles pour obtenir
            #E2 qui est la terre finale
 
-def save_map(filename='map.png', dpi=600):
+def save_map(fig, filename='map.png', dpi=600):
     """
     Sauvegarder la carte dans un fichier
 
     Args:
+        fig: objet figure Matplotlib
         filename: nom du fichier
         dpi: résolution de l'image
     """
-    plt.savefig(filename, dpi=dpi, bbox_inches='tight',
+    fig.savefig(filename, dpi=dpi, bbox_inches='tight',
                 facecolor='white', edgecolor='none')
     print(f"Carte sauvegardée dans {filename}")
 
 
-def visualize_multipolygon(multipolygon, country_name,seuil, figsize=(12, 8),alpha_line=0):
+def visualize_multipolygon(ax, multipolygon, country_name, seuil, figsize=(12, 8), alpha_line=0):
     """
     Visualize a Shapely MultiPolygon using matplotlib.
 
     Parameters:
     -----------
+    ax : matplotlib.axes.Axes
+        Axes to plot on
     multipolygon : MultiPolygon
         Shapely MultiPolygon to visualize
     country_name : str
@@ -111,12 +114,12 @@ def extract_country_multipolygon(country_name, resolution='10m'):
 
     return None
 
-def put_marker(lon,lat,shape,text,color,label=None):
+def put_marker(ax,lon,lat,shape,text,color,label=None):
     #put marker with a test on the map
 
     lon1,lat1=rotate(lon,lat,anglex,anglez)
-    plt.plot(lon1,lat1,shape,color=color,markersize=8,label=label,alpha=0.5)
-    plt.text(lon1,lat1,text,ha='center',va='center',color='w',fontsize=6,\
+    ax.plot(lon1,lat1,shape,color=color,markersize=8,label=label,alpha=0.5)
+    ax.text(lon1,lat1,text,ha='center',va='center',color='w',fontsize=6,\
              alpha=1,weight='bold')
     return
 
@@ -427,7 +430,7 @@ if __name__ == "__main__":
     for name in cnames:
         multipolygon=extract_country_multipolygon(name, resolution='10m')
         multi=rotate_multipolygon(multipolygon)
-        visualize_multipolygon(multi,name,1.5, figsize=(12, 8))
+        visualize_multipolygon(ax, multi,name,1.5, figsize=(12, 8))
 
     #rotated coastline visu
     for rot_line in rot_features1:
@@ -454,15 +457,15 @@ if __name__ == "__main__":
     pol=affinity.translate(pol,-325,35)
     pol=affinity.scale(pol,3,5)
     multi= MultiPolygon([pol])
-    visualize_multipolygon(multi, 'Tooth',1.5, figsize=(12, 8),alpha_line=1)
+    visualize_multipolygon(ax, multi, 'Tooth',1.5, figsize=(12, 8),alpha_line=1)
 
     #placement machines
     lons = [30,15,75,100,130,100,5,15,-128,-71]
     lats = [-32,15,30,35,-32,65,52,65,52,-18]
     txt=['','','1','','','','1','','','']
-    put_marker(lons[0],lats[0],'D',txt[0],'k','Machines')
+    put_marker(ax, lons[0],lats[0],'D',txt[0],'k','Machines')
     for k in range(1,len(lons)):
-        put_marker(lons[k],lats[k],'D',txt[k],'k')
+        put_marker(ax, lons[k],lats[k],'D',txt[k],'k')
 
     #placement cités
     lons=[127,-85,-60,-83,-57,-36,-45,-63,15,13,15,-4,-6,6,0,3,2,71,90,96,102,111,
@@ -472,9 +475,9 @@ if __name__ == "__main__":
     txts=['4','6','5','4','3','2','3','4','6','6','3','1','3','2','3','2','3','5',
           '2','4','4','4','5','4','5','6','4','3','3']
 
-    put_marker(lons[0],lats[0],'D',txts[0],'r',label='Cités')
+    put_marker(ax, lons[0],lats[0],'D',txts[0],'r',label='Cités')
     for i in range(1,len(lons)):
-        put_marker(lons[i],lats[i],'D',txts[i],'r')
+        put_marker(ax, lons[i],lats[i],'D',txts[i],'r')
 
 
 
@@ -483,28 +486,30 @@ if __name__ == "__main__":
     lats=[8,49.5,40,38,12,30,50,0]
     txts=['3','1','2','6','5','5','6','4']
 
-    put_marker(lons[0],lats[0],'o',txts[0],'g',label='Hubs')
+    put_marker(ax, lons[0],lats[0],'o',txts[0],'g',label='Hubs')
     for i in range(1,len(lons)):
-        put_marker(lons[i],lats[i],'o',txts[i],'g')
+        put_marker(ax, lons[i],lats[i],'o',txts[i],'g')
 
 
     xlim = ax.get_xlim()
 
     #placement parallèles
-    plt.plot(xlim,[0,0],'k:',linewidth=1,label='Equateur')
-    plt.plot(xlim,[66.5,66.5],'r:',linewidth=1,label='Cercle Polaire Nord')
-    plt.plot(xlim,[-66.5,-66.5],'r:',linewidth=1,label='Cercle Polaire Sud')
+    ax.plot(xlim,[0,0],'k:',linewidth=1,label='Equateur')
+    ax.plot(xlim,[66.5,66.5],'r:',linewidth=1,label='Cercle Polaire Nord')
+    ax.plot(xlim,[-66.5,-66.5],'r:',linewidth=1,label='Cercle Polaire Sud')
 
 
     ax.set_xlabel('Longitude')
     ax.set_ylabel('Latitude')
     ax.grid(True, alpha=1)
 
-    plt.title("Machines, Cités et Hubs")
-    plt.legend(loc=(0.9,0.9), framealpha=0.5, fontsize='xx-small')
+    ax.set_title("Machines, Cités et Hubs")
+    ax.legend(loc=(0.9,0.9), framealpha=0.5, fontsize='xx-small')
 
-    plt.axis([-180,180,-87,87])
+    ax.axis([-180,180,-87,87])
+
+    save_map(fig, 'rotated_map_Machines_Cities_Hubs_Dent_polygons.png')
 
     plt.show()
 
-    save_map('rotated_map_Machines_Cities_Hubs_Dent_polygons.png')
+    
